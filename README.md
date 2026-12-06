@@ -21,9 +21,10 @@ A implementação reúne autenticação, autorização por proprietário dos dad
 | Autenticação | Cadastro, login com JWT, recuperação de senha por email e revogação de sessões.                                 |
 | Transações   | Cadastro, consulta, edição e exclusão de receitas e despesas; paginação, busca, filtros e agrupamento por data. |
 | Categorias   | Categorias padrão e personalizadas, com tipo, cor e ícone.                                                      |
-| Dashboard    | Saldo acumulado, resumo mensal, evolução de seis meses e cinco transações recentes.                             |
+| Dashboard    | Saldo acumulado, resumo mensal, evolução de seis meses, cinco transações recentes, orçamentos do mês e até três metas em andamento.                             |
 | Recorrências | Frequências diária, semanal, mensal e anual, com data final opcional e cancelamento de próximos lançamentos.    |
 | Relatórios   | Despesas por categoria, histórico de receitas e despesas, ranking de gastos e comparação mensal.                |
+| Planejamento | Orçamentos mensais totais e por categoria, metas com aportes e acompanhamento de progresso.                   |
 | Exportações  | Relatórios em PDF e Excel, além de backup dos dados pessoais em JSON.                                           |
 | Perfil       | Edição de dados, troca de senha, encerramento de sessões e preferências de tema e notificações.                 |
 
@@ -81,6 +82,33 @@ src/
 - Node.js 22 ou superior e npm.
 - MongoDB com **replica set**, local ou em um serviço como MongoDB Atlas, para as transações atômicas utilizadas pelo Prisma 6.
 - Servidor SMTP para utilizar a recuperação de senha. No desenvolvimento, é possível usar um servidor de captura de emails, como Mailpit.
+
+### Banco de dados local com Docker
+
+Para desenvolvimento, o projeto inclui MongoDB 7 com replica set `rs0`, necessário às transações do Prisma:
+
+```bash
+docker compose up -d mongodb
+docker compose run --rm mongo-init
+```
+
+O serviço `mongo-init` configura o replica set e termina com sucesso quando o nó primário está pronto. Os dados ficam em um volume Docker persistente. A porta do banco é publicada somente em `127.0.0.1`.
+
+No `.env`, configure:
+
+```dotenv
+DATABASE_URL="mongodb://127.0.0.1:27017/financial?replicaSet=rs0&directConnection=true"
+```
+
+Em seguida, prepare o schema e as categorias padrão:
+
+```bash
+npx prisma generate
+npx prisma db push
+npm run seed
+```
+
+O seed pode ser repetido: preserva as categorias existentes e cria apenas as categorias padrão ausentes. Para parar o banco mantendo seus dados, use `docker compose stop`; para iniciá-lo novamente, use `docker compose up -d`.
 
 ### Instalação
 
@@ -158,7 +186,13 @@ Nas chamadas fora do Swagger, envie o header `Authorization: Bearer <access_toke
 | `GET`                  | `/transactions/balance`         | Consultar saldo, receitas e despesas do mês.                    |
 | `GET`, `POST`          | `/categories`                   | Listar categorias acessíveis ou criar uma categoria própria.    |
 | `GET`, `PUT`, `DELETE` | `/categories/:id`               | Consultar categoria ou alterar/excluir uma categoria própria.   |
-| `GET`                  | `/dashboard`                    | Consultar resumo e evolução financeira.                         |
+| `GET`                  | `/dashboard`                    | Consultar resumo, evolução, orçamentos e prévia de metas.        |
+| `GET`, `PUT`          | `/budgets`                      | Consultar gastos do mês ou criar/atualizar limite mensal.       |
+| `DELETE`              | `/budgets/:id`                  | Excluir orçamento do usuário.                                   |
+| `GET`, `POST`          | `/goals`                        | Listar ou criar metas financeiras.                              |
+| `PATCH`, `DELETE`     | `/goals/:id`                    | Editar ou excluir meta própria.                                 |
+| `POST`                | `/goals/:id/deposits`           | Registrar aporte na meta.                                       |
+| `POST`                | `/goals/:id/withdrawals`        | Retirar valor acumulado da meta.                                |
 | `GET`, `POST`          | `/recurrences`                  | Listar séries ou ativar recorrência em uma transação existente. |
 | `DELETE`               | `/recurrences/:id`              | Cancelar próximos lançamentos de uma série.                     |
 | `GET`                  | `/reports/expense-by-category`  | Consultar distribuição das despesas.                            |
@@ -231,4 +265,5 @@ Os clientes Prisma são gerados automaticamente antes dos testes. A integração
 - Transações antigas marcadas como recorrentes podem iniciar uma série por `POST /recurrences`, enviando `transactionId`, `frequency` e, opcionalmente, `endsAt`. Não há conversão automática dos registros existentes.
 - O saldo acumulado considera os lançamentos até o fim do mês selecionado, incluindo datas futuras já cadastradas naquele período. Variações percentuais retornam `null` quando o valor anterior é zero.
 - As preferências persistem tema e opções de notificações. A entrega de notificações push e o registro de dispositivos não fazem parte do projeto; o envio por email implementado atende à recuperação de senha.
-- O backup JSON é uma exportação para download, sem restauração ou agendamento. Recibos, metas, orçamentos, biometria e interface gráfica estão fora do escopo atual.
+- Orçamentos são únicos por usuário, ano, mês e categoria. O orçamento total inclui todas as despesas do período, inclusive lançamentos sem categoria. O progresso das metas usa aportes registrados no próprio recurso; não transfere dinheiro nem cria transações.
+- O backup JSON inclui orçamentos e metas e é uma exportação para download, sem restauração ou agendamento. Recibos, biometria e interface gráfica estão fora do escopo atual.

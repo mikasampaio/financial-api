@@ -2,34 +2,44 @@ import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { PeriodFilterDto } from "src/common/dtos/period.dto";
 import { period, totals } from "src/common/helpers/financial-period.helper";
+import { PlanningService } from "../planning/planning.service";
 
 @Injectable()
 export class DashboardService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly planning: PlanningService,
+  ) {}
 
   async get(userId: string, query: PeriodFilterDto) {
     const selected = period(query.year, query.month);
     const firstMonth = new Date(Date.UTC(selected.year, selected.month - 6, 1));
-    const [opening, grouped, recentTransactions] = await Promise.all([
-      this.prisma.transaction.groupBy({
-        by: ["type"],
-        where: { userId, date: { lt: firstMonth } },
-        _sum: { amount: true },
-      }),
-      this.prisma.transaction.groupBy({
-        by: ["date", "type"],
-        where: { userId, date: { gte: firstMonth, lte: selected.endDate } },
-        _sum: { amount: true },
-      }),
-      this.prisma.transaction.findMany({
-        where: { userId, date: { lte: selected.endDate } },
-        orderBy: [{ date: "desc" }, { id: "desc" }],
-        take: 5,
-        include: {
-          category: { select: { name: true, color: true, icon: true } },
-        },
-      }),
-    ]);
+    const [opening, grouped, recentTransactions, budgets, goals] =
+      await Promise.all([
+        this.prisma.transaction.groupBy({
+          by: ["type"],
+          where: { userId, date: { lt: firstMonth } },
+          _sum: { amount: true },
+        }),
+        this.prisma.transaction.groupBy({
+          by: ["date", "type"],
+          where: { userId, date: { gte: firstMonth, lte: selected.endDate } },
+          _sum: { amount: true },
+        }),
+        this.prisma.transaction.findMany({
+          where: { userId, date: { lte: selected.endDate } },
+          orderBy: [{ date: "desc" }, { id: "desc" }],
+          take: 5,
+          include: {
+            category: { select: { name: true, color: true, icon: true } },
+          },
+        }),
+        this.planning.listBudgets(userId, {
+          year: selected.year,
+          month: selected.month,
+        }),
+        this.planning.listGoals(userId),
+      ]);
     let accumulatedCents = Math.round(
       totals(
         opening.map((row) => ({
@@ -77,6 +87,8 @@ export class DashboardService {
       },
       evolution,
       recentTransactions,
+      budgets,
+      goalPreview: goals.filter((goal) => !goal.completed).slice(0, 3),
     };
   }
 }

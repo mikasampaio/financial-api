@@ -105,3 +105,30 @@ model User {
 
   @@index([resetTokenHash])
 }
+
+model Budget {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  key        String   @unique
+  userId     String   @db.ObjectId
+  year       Int
+  month      Int
+  categoryId String?  @db.ObjectId
+  limit      Float
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([userId, year, month])
+}
+
+model FinancialGoal {
+  id          String    @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String    @db.ObjectId
+  name        String
+  target      Float
+  saved       Float     @default(0)
+  deadline    DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([userId])
+}

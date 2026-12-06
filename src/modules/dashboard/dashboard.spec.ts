@@ -26,9 +26,21 @@ describe("Dashboard e comparativos", () => {
         },
       ]);
     const findMany = jest.fn().mockResolvedValue([]);
-    const result = await new DashboardService({
-      transaction: { groupBy, findMany },
-    } as any).get("owner", { year: 2026, month: 2 });
+    const planning = {
+      listBudgets: jest
+        .fn()
+        .mockResolvedValue([{ id: "budget", spent: 10, remaining: 90 }]),
+      listGoals: jest.fn().mockResolvedValue([
+        { id: "done", completed: true },
+        { id: "active", completed: false, progressPercent: 25 },
+      ]),
+    };
+    const result = await new DashboardService(
+      {
+        transaction: { groupBy, findMany },
+      } as any,
+      planning as any,
+    ).get("owner", { year: 2026, month: 2 });
     expect(result.evolution).toHaveLength(6);
     expect(result.evolution[0]).toMatchObject({
       year: 2025,
@@ -43,6 +55,16 @@ describe("Dashboard e comparativos", () => {
     });
     expect(result.totalBalance).toBe(110.2);
     expect(result.monthlySummary.income).toBe(20.3);
+    expect(result.budgets).toEqual([
+      { id: "budget", spent: 10, remaining: 90 },
+    ]);
+    expect(result.goalPreview).toEqual([
+      { id: "active", completed: false, progressPercent: 25 },
+    ]);
+    expect(planning.listBudgets).toHaveBeenCalledWith("owner", {
+      year: 2026,
+      month: 2,
+    });
     expect(findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({ userId: "owner" }),

@@ -14,7 +14,7 @@ export class DashboardController {
   @Get()
   @ApiOperation({
     summary:
-      "Saldo acumulado, resumo mensal, evolução de seis meses e transações recentes",
+      "Saldo acumulado, resumo mensal, evolução de seis meses, transações recentes, orçamentos e metas",
   })
   get(@CurrentUserId() userId: string, @Query() query: PeriodFilterDto) {
     return this.service.get(userId, query);

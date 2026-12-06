@@ -177,13 +177,20 @@ const expenseCategories = [
 async function main() {
   console.log("🌱 Iniciando seed do banco de dados...\n");
 
-  // Limpar categorias existentes (opcional - comente se não quiser limpar)
-  await prisma.category.deleteMany({});
-  // console.log("✅ Categorias anteriores removidas\n");
+  let created = 0;
+  // Preserva categorias existentes para permitir a repetição do seed.
 
   // Criar categorias de receita
   console.log("💰 Criando categorias de receita...");
   for (const category of incomeCategories) {
+    const existing = await prisma.category.findFirst({
+      where: {
+        name: category.name,
+        type: category.type,
+        OR: [{ userId: null }, { userId: { isSet: false } }],
+      },
+    });
+    if (existing) continue;
     await prisma.category.create({
       data: {
         ...category,
@@ -192,12 +199,21 @@ async function main() {
         },
       },
     });
+    created++;
     console.log(`  ✓ [${category.icon}] ${category.name}`);
   }
 
   // Criar categorias de despesa
   console.log("\n💸 Criando categorias de despesa...");
   for (const category of expenseCategories) {
+    const existing = await prisma.category.findFirst({
+      where: {
+        name: category.name,
+        type: category.type,
+        OR: [{ userId: null }, { userId: { isSet: false } }],
+      },
+    });
+    if (existing) continue;
     await prisma.category.create({
       data: {
         ...category,
@@ -206,12 +222,13 @@ async function main() {
         },
       },
     });
+    created++;
     console.log(`  ✓ [${category.icon}] ${category.name}`);
   }
 
   console.log("\n✅ Seed concluído com sucesso!");
   console.log(
-    `📊 Total: ${incomeCategories.length} receitas + ${expenseCategories.length} despesas = ${incomeCategories.length + expenseCategories.length} categorias criadas`,
+    `📊 ${created} categorias criadas; categorias existentes preservadas (${incomeCategories.length + expenseCategories.length} categorias padrão).`,
   );
 }
 

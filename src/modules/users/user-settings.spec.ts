@@ -106,6 +106,8 @@ describe("Preferências, segurança e backup do perfil", () => {
       category: { findMany: jest.fn().mockResolvedValue([]) },
       transaction: { findMany: jest.fn().mockResolvedValue([]) },
       recurrence: { findMany: jest.fn().mockResolvedValue([]) },
+      budget: { findMany: jest.fn().mockResolvedValue([]) },
+      financialGoal: { findMany: jest.fn().mockResolvedValue([]) },
     };
     const result = await new UserService(prisma as any).exportData("owner");
     expect(result.version).toBe(1);
@@ -115,6 +117,8 @@ describe("Preferências, segurança e backup do perfil", () => {
     expect(prisma.recurrence.findMany).toHaveBeenCalledWith({
       where: { userId: "owner" },
     });
+    expect(prisma.budget.findMany).toHaveBeenCalledWith({ where: { userId: "owner" } });
+    expect(prisma.financialGoal.findMany).toHaveBeenCalledWith({ where: { userId: "owner" } });
     expect(prisma.user.findUnique).toHaveBeenCalledWith(
       expect.objectContaining({
         omit: expect.objectContaining({

@@ -42,3 +42,13 @@ export type Recurrence = Prisma.RecurrenceModel
  * 
  */
 export type User = Prisma.UserModel
+/**
+ * Model Budget
+ * 
+ */
+export type Budget = Prisma.BudgetModel
+/**
+ * Model FinancialGoal
+ * 
+ */
+export type FinancialGoal = Prisma.FinancialGoalModel

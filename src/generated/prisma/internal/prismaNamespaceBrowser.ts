@@ -52,7 +52,9 @@ export const ModelName = {
   Category: 'Category',
   Transaction: 'Transaction',
   Recurrence: 'Recurrence',
-  User: 'User'
+  User: 'User',
+  Budget: 'Budget',
+  FinancialGoal: 'FinancialGoal'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -123,6 +125,35 @@ export const UserScalarFieldEnum = {
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
+
+
+export const BudgetScalarFieldEnum = {
+  id: 'id',
+  key: 'key',
+  userId: 'userId',
+  year: 'year',
+  month: 'month',
+  categoryId: 'categoryId',
+  limit: 'limit',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type BudgetScalarFieldEnum = (typeof BudgetScalarFieldEnum)[keyof typeof BudgetScalarFieldEnum]
+
+
+export const FinancialGoalScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  name: 'name',
+  target: 'target',
+  saved: 'saved',
+  deadline: 'deadline',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type FinancialGoalScalarFieldEnum = (typeof FinancialGoalScalarFieldEnum)[keyof typeof FinancialGoalScalarFieldEnum]
 
 
 export const SortOrder = {

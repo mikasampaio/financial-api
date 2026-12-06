@@ -138,19 +138,22 @@ export class UserService {
   }
 
   async exportData(userId: string) {
-    const [user, categories, transactions, recurrences] = await Promise.all([
-      this.getById(userId),
-      this.prisma.category.findMany({
-        where: {
-          OR: [{ userId }, { userId: null }, { userId: { isSet: false } }],
-        },
-      }),
-      this.prisma.transaction.findMany({
-        where: { userId },
-        orderBy: { date: "asc" },
-      }),
-      this.prisma.recurrence.findMany({ where: { userId } }),
-    ]);
+    const [user, categories, transactions, recurrences, budgets, goals] =
+      await Promise.all([
+        this.getById(userId),
+        this.prisma.category.findMany({
+          where: {
+            OR: [{ userId }, { userId: null }, { userId: { isSet: false } }],
+          },
+        }),
+        this.prisma.transaction.findMany({
+          where: { userId },
+          orderBy: { date: "asc" },
+        }),
+        this.prisma.recurrence.findMany({ where: { userId } }),
+        this.prisma.budget.findMany({ where: { userId } }),
+        this.prisma.financialGoal.findMany({ where: { userId } }),
+      ]);
     return {
       version: 1,
       exportedAt: new Date().toISOString(),
@@ -158,6 +161,8 @@ export class UserService {
       categories,
       transactions,
       recurrences,
+      budgets,
+      goals,
     };
   }
 

@@ -46,6 +46,8 @@ describe("Contratos HTTP com persistência simulada", () => {
       findMany: jest.fn().mockResolvedValue([]),
       updateMany: jest.fn().mockResolvedValue({ count: 0 }),
     },
+    budget: { findMany: jest.fn().mockResolvedValue([]) },
+    financialGoal: { findMany: jest.fn().mockResolvedValue([]) },
   };
 
   beforeAll(async () => {
@@ -86,6 +88,8 @@ describe("Contratos HTTP com persistência simulada", () => {
     "/users/me/preferences",
     "/users/me/export",
     "/categories",
+    "/budgets?year=2026&month=1",
+    "/goals",
   ])("exige autenticação em %s", async (path) => {
     await request(app.getHttpServer()).get(path).expect(401);
   });
@@ -96,8 +100,24 @@ describe("Contratos HTTP com persistência simulada", () => {
       .expect(200);
     expect(result.body.evolution).toHaveLength(6);
     expect(result.body.totalBalance).toBe(0);
+    expect(result.body.budgets).toEqual([]);
+    expect(result.body.goalPreview).toEqual([]);
     await request(app.getHttpServer())
       .get("/dashboard?month=13")
+      .auth(token, { type: "bearer" })
+      .expect(400);
+  });
+  it("consulta orçamentos e metas apenas com token e valida período", async () => {
+    await request(app.getHttpServer())
+      .get("/budgets?year=2026&month=1")
+      .auth(token, { type: "bearer" })
+      .expect(200, []);
+    await request(app.getHttpServer())
+      .get("/goals")
+      .auth(token, { type: "bearer" })
+      .expect(200, []);
+    await request(app.getHttpServer())
+      .get("/budgets?year=2026")
       .auth(token, { type: "bearer" })
       .expect(400);
   });
