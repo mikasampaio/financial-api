@@ -15,7 +15,7 @@ const other = "507f1f77bcf86cd799439012";
 describe("Correções prioritárias", () => {
   it("impede sobrescrever o usuário autenticado pela query", () => {
     const service = { get: jest.fn() };
-    new TransactionController(service as any).get(owner, {
+    new TransactionController(service as any, {} as any).get(owner, {
       userId: other,
     } as any);
     expect(service.get).toHaveBeenCalledWith(
@@ -45,7 +45,7 @@ describe("Correções prioritárias", () => {
           delete: jest.fn(),
         },
       };
-      const service = new TransactionService(prisma as any);
+      const service = new TransactionService(prisma as any, {} as any);
       const result =
         method === "update"
           ? service.update("transaction", { userId: owner })
@@ -65,7 +65,7 @@ describe("Correções prioritárias", () => {
         update: jest.fn(),
       },
     };
-    await new TransactionService(prisma as any).update("transaction", {
+    await new TransactionService(prisma as any, {} as any).update("transaction", {
       userId: owner,
       description: "teste",
     });

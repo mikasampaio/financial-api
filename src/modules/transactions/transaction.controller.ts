@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -7,7 +8,9 @@ import {
   Post,
   Put,
   Query,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from "@nestjs/common";
 import { ApiTags, ApiBearerAuth } from "@nestjs/swagger";
 import { TransactionService } from "./transaction.service";
@@ -32,14 +35,22 @@ import {
   ApiDeleteTransaction,
   ApiGetByPeriod,
   ApiGetAvailableMonthsOptions,
+  ApiExtractionTransaction,
 } from "./decorators/transaction-swagger.decorator";
+import { TransactionExtractionService } from "./transaction-extraction.service";
+import { FileInterceptor } from "@nestjs/platform-express";
+import { diskStorage } from "multer";
+import { extname } from "path";
 
 @ApiTags("transactions")
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
 @Controller("transactions")
 export class TransactionController {
-  constructor(private readonly transactionService: TransactionService) {}
+  constructor(
+    private readonly transactionService: TransactionService,
+    private readonly transactionExtrationService: TransactionExtractionService,
+  ) {}
 
   @Get()
   @ApiListTransactions()
@@ -98,6 +109,49 @@ export class TransactionController {
     @Body() createTransactionDto: CreateTransactionDto,
   ) {
     return this.transactionService.create({ ...createTransactionDto, userId });
+  }
+
+  @Post("extraction")
+  @UseInterceptors(
+    FileInterceptor("file", {
+      limits: { fileSize: 10 * 1024 * 1024 }, // 10 MB
+      fileFilter: (_req, f, cb) =>
+        cb(
+          null,
+          f.mimetype === "application/pdf" ||
+            f.mimetype.startsWith("image/") ||
+            f.mimetype === "text/csv" ||
+            f.mimetype === "application/vnd.ms-excel",
+        ),
+    }),
+  )
+  @ApiExtractionTransaction()
+  extract(
+    @CurrentUserId() userId: string,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    if (!file) throw new BadRequestException("Arquivo é obrigatório");
+
+    if (file.size > 10 * 1024 * 1024) {
+      throw new BadRequestException("Arquivo deve ter no máximo 10MB");
+    }
+
+    const permitido =
+      file.mimetype === "application/pdf" ||
+      file.mimetype.startsWith("image/") ||
+      file.mimetype === "text/csv" ||
+      file.mimetype === "application/vnd.ms-excel";
+    if (!permitido) {
+      throw new BadRequestException(
+        "Arquivo deve ser PDF, imagem (PNG, JPEG, etc.) ou CSV",
+      );
+    }
+
+    return this.transactionExtrationService.extractTransactionData(
+      file.buffer,
+      file.mimetype,
+      userId,
+    );
   }
 
   @Put(":id")

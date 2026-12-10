@@ -94,6 +94,16 @@ export function ApiCreateTransaction() {
   );
 }
 
+export function ApiExtractionTransaction() {
+  return applyDecorators(
+    ApiOperation({ summary: "Extrair dados de transação" }),
+    ApiResponse({ status: 201, description: "Dados de transação extraídos com sucesso" }),
+    ApiResponse({ status: 400, description: "Dados inválidos" }),
+    ApiResponse({ status: 401, description: "Não autorizado" }),
+    ApiResponse({ status: 404, description: "Categoria não encontrada" }),
+  );
+}
+
 export function ApiUpdateTransaction() {
   return applyDecorators(
     ApiOperation({ summary: "Atualizar transação" }),

@@ -52,6 +52,19 @@ export function ApiUpdateCategory() {
   );
 }
 
+export function ApiSuggestCategory() {
+  return applyDecorators(
+    ApiUnauthorizedResponse({ description: "Token ausente ou inválido" }),
+    ApiOperation({
+      summary: "Sugerir categoria para um lançamento usando IA",
+    }),
+    ApiResponse({
+      status: 201,
+      description: "Sugestão retornada (uma categoria existente ou 'Outros')",
+    }),
+  );
+}
+
 export function ApiDeleteCategory() {
   return applyDecorators(
     ApiUnauthorizedResponse({ description: "Token ausente ou inválido" }),

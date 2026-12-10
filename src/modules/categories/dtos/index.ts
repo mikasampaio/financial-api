@@ -82,3 +82,22 @@ export class CreateCategoryDto {
 }
 
 export class UpdateCategoryDto extends PartialType(CreateCategoryDto) {}
+
+export class SuggestCategoryDto {
+  @ApiProperty({
+    description: "Descrição do lançamento a ser classificado",
+    example: "Uber para o aeroporto 42,90",
+  })
+  @IsNotEmpty()
+  @IsString()
+  description: string;
+
+  @ApiPropertyOptional({
+    description: "Tipo, para restringir as categorias candidatas",
+    enum: ["INCOME", "EXPENSE"],
+    example: "EXPENSE",
+  })
+  @IsOptional()
+  @IsEnum(["INCOME", "EXPENSE"])
+  type?: "INCOME" | "EXPENSE";
+}

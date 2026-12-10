@@ -20,7 +20,11 @@ function fixture() {
     category: { findFirst: jest.fn().mockResolvedValue({ type: "EXPENSE" }) },
     $transaction: jest.fn((fn) => fn(tx)),
   };
-  return { service: new TransactionService(prisma as any), prisma, tx };
+  return {
+    service: new TransactionService(prisma as any, {} as any),
+    prisma,
+    tx,
+  };
 }
 describe("Criação de transações recorrentes", () => {
   it("cria primeiro lançamento e série na mesma transação com frequência mensal padrão", async () => {

@@ -13,9 +13,11 @@ import { ApiTags, ApiBearerAuth } from "@nestjs/swagger";
 import {
   CreateCategoryDto,
   GetParamsCategoryDto,
+  SuggestCategoryDto,
   UpdateCategoryDto,
 } from "./dtos";
 import { CategoryService } from "./category.service";
+import { CategorySuggestionService } from "./category-suggestion.service";
 import {
   CurrentUserId,
   ParamsId,
@@ -25,6 +27,7 @@ import {
   ApiDeleteCategory,
   ApiGetCategoryById,
   ApiListCategories,
+  ApiSuggestCategory,
   ApiUpdateCategory,
 } from "./decorators/swagger.decorator";
 
@@ -35,7 +38,10 @@ import { JwtAuthGuard } from "src/common/guards/jwt.guard";
 @ApiTags("categories")
 @Controller("categories")
 export class CategoryController {
-  constructor(private readonly categoryService: CategoryService) {}
+  constructor(
+    private readonly categoryService: CategoryService,
+    private readonly categorySuggestion: CategorySuggestionService,
+  ) {}
 
   @Get()
   @ApiListCategories()
@@ -59,6 +65,24 @@ export class CategoryController {
     @Body() data: CreateCategoryDto,
   ) {
     return await this.categoryService.create(data, userId);
+  }
+
+  @Post("suggest")
+  @ApiSuggestCategory()
+  async suggest(
+    @CurrentUserId() userId: string,
+    @Body() { description, type }: SuggestCategoryDto,
+  ) {
+    const category = await this.categorySuggestion.suggestCategory(
+      description,
+      userId,
+      type,
+    );
+    return {
+      categoryId: category?.id ?? null,
+      categoria: category?.name ?? null,
+      tipo: category?.type ?? null,
+    };
   }
 
   @Put(":id")

@@ -17,12 +17,16 @@ import {
   categoryInclude,
 } from "./helpers/transaction.helpers";
 import utc from "dayjs/plugin/utc";
+import { CategorySuggestionService } from "../categories/category-suggestion.service";
 
 dayjs.extend(utc);
 
 @Injectable()
 export class TransactionService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly categorySuggestion: CategorySuggestionService,
+  ) {}
 
   /* Lista todas as transações */
   async get({
@@ -194,6 +198,22 @@ export class TransactionService {
       throw new HttpException("Usuário não encontrado", HttpStatus.NOT_FOUND);
     }
 
+    // Sem categoria: tenta sugerir uma (do mesmo tipo) a partir da descrição.
+    if (!data.categoryId && data.description) {
+      const suggested = await this.categorySuggestion.suggestCategory(
+        data.description,
+        data.userId,
+        data.type,
+      );
+      if (suggested) data = { ...data, categoryId: suggested.id };
+    }
+
+    if (!data.categoryId) {
+      throw new BadRequestException(
+        "Informe a categoria ou uma descrição que permita sugeri-la",
+      );
+    }
+
     const category = await this.prisma.category.findFirst({
       where: {
         id: data.categoryId,
@@ -253,7 +273,7 @@ export class TransactionService {
       const series = await tx.recurrence.create({
         data: {
           userId: data.userId,
-          categoryId: data.categoryId,
+          categoryId: data.categoryId!, // garantido pelo guard acima
           amount,
           description: data.description,
           type: data.type,

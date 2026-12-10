@@ -175,14 +175,15 @@ export class CreateTransactionDto {
   @IsOptional()
   description?: string;
 
-  @ApiProperty({
-    description: "ID da categoria",
+  @ApiPropertyOptional({
+    description:
+      "ID da categoria. Se omitido e houver descrição, a IA sugere uma categoria do mesmo tipo.",
     example: "507f1f77bcf86cd799439011",
   })
-  @IsNotEmpty()
+  @IsOptional()
   @IsString()
   @IsMongoId()
-  categoryId: string;
+  categoryId?: string;
 }
 
 export class UpdateTransactionDto extends PartialType(
