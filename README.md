@@ -21,6 +21,7 @@ A implementação reúne autenticação, autorização por proprietário dos dad
 | Autenticação | Cadastro, login com JWT, recuperação de senha por email e revogação de sessões.                                 |
 | Transações   | Cadastro, consulta, edição e exclusão de receitas e despesas; paginação, busca, filtros e agrupamento por data. |
 | Categorias   | Categorias padrão e personalizadas, com tipo, cor e ícone.                                                      |
+| Inteligência artificial | Sugestão automática de categoria pela descrição e extração de lançamentos de comprovantes (PDF/imagem) e extratos bancários (CSV). |
 | Dashboard    | Saldo acumulado, resumo mensal, evolução de seis meses, cinco transações recentes, orçamentos do mês e até três metas em andamento.                             |
 | Recorrências | Frequências diária, semanal, mensal e anual, com data final opcional e cancelamento de próximos lançamentos.    |
 | Relatórios   | Despesas por categoria, histórico de receitas e despesas, ranking de gastos e comparação mensal.                |
@@ -39,6 +40,8 @@ A implementação reúne autenticação, autorização por proprietário dos dad
 | Swagger / OpenAPI                   | Documentação interativa da API.                                                   |
 | Nodemailer                          | Envio de emails para recuperação de senha via SMTP.                               |
 | PDFKit e ExcelJS                    | Geração de relatórios em PDF e XLSX.                                              |
+| Anthropic SDK (Claude) e Zod        | Sugestão de categoria e extração de lançamentos de documentos com saídas estruturadas. |
+| PapaParse                           | Leitura de extratos CSV respeitando aspas, separadores e formatos de cada banco.  |
 | Jest e Supertest                    | Testes de regras de negócio e contratos HTTP.                                     |
 
 ## Organização do código
@@ -74,6 +77,7 @@ src/
 - **Consistência das recorrências:** o primeiro lançamento e sua série são criados na mesma transação. Ocorrências seguintes usam IDs determinísticos e atualização condicional da série em uma transação para evitar duplicação no reprocessamento.
 - **Calendário financeiro em UTC:** os períodos incluem o último milissegundo do mês. A evolução mensal inclui meses sem movimentação e preserva o saldo acumulado anterior à janela exibida.
 - **Valores nos resumos:** dashboard e comparativos calculam os totais em centavos. O modelo de persistência atual armazena os valores como `Float`.
+- **Extração com IA:** comprovantes (PDF/imagem) têm os lançamentos extraídos item a item com saídas estruturadas (Zod). Para extratos CSV — cujo layout varia por banco — a IA apenas detecta o mapa das colunas a partir de uma amostra (uma chamada barata) e o código processa todas as linhas; isso evita custo proporcional ao tamanho do extrato e truncamento da resposta. Os lançamentos extraídos são rascunhos para revisão antes da criação.
 
 ## Como executar
 
@@ -131,6 +135,8 @@ Preencha o arquivo `.env` com as configurações do ambiente:
 | `MAIL_FROM`                             | Remetente dos emails de recuperação.                                        |
 | `PASSWORD_RESET_URL`                    | URL da tela do cliente que recebe o token de recuperação.                   |
 | `RECURRENCE_WORKER_ENABLED`             | Ativa o processamento periódico; use `false` para desativá-lo na instância. |
+| `ANTHROPIC_API_KEY`                     | Chave da API da Anthropic (Claude), usada na sugestão de categoria e na extração de lançamentos. |
+| `ANTHROPIC_WORKSPACE_ID`                | Opcional. Workspace da Anthropic, necessário quando a chave é de organização. |
 
 O arquivo [.env.example](.env.example) contém uma configuração de referência. O SMTP é necessário para o fluxo de recuperação de senha; os demais recursos podem ser utilizados sem envio de emails.
 
@@ -186,6 +192,8 @@ Nas chamadas fora do Swagger, envie o header `Authorization: Bearer <access_toke
 | `GET`                  | `/transactions/balance`         | Consultar saldo, receitas e despesas do mês.                    |
 | `GET`, `POST`          | `/categories`                   | Listar categorias acessíveis ou criar uma categoria própria.    |
 | `GET`, `PUT`, `DELETE` | `/categories/:id`               | Consultar categoria ou alterar/excluir uma categoria própria.   |
+| `POST`                 | `/categories/suggest`           | Sugerir uma categoria a partir de uma descrição.                |
+| `POST`                 | `/transactions/extraction`      | Extrair lançamentos de um comprovante (PDF/imagem) ou extrato CSV. |
 | `GET`                  | `/dashboard`                    | Consultar resumo, evolução, orçamentos e prévia de metas.        |
 | `GET`, `PUT`          | `/budgets`                      | Consultar gastos do mês ou criar/atualizar limite mensal.       |
 | `DELETE`              | `/budgets/:id`                  | Excluir orçamento do usuário.                                   |
